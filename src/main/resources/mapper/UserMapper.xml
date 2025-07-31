@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.guanzhi.springbootinit.mapper.UserMapper">
+    <resultMap id="BaseResultMap" type="com.guanzhi.springbootinit.model.entity.User">
+        <id property="id" column="id" jdbcType="BIGINT"/>
+        <result property="unionId" column="unionId" jdbcType="VARCHAR"/>
+        <result property="openId" column="openId" jdbcType="VARCHAR"/>
+        <result property="email" column="email" jdbcType="VARCHAR"/>
+        <result property="userName" column="userName" jdbcType="VARCHAR"/>
+        <result property="userAvatar" column="userAvatar" jdbcType="VARCHAR"/>
+        <result property="userProfile" column="userProfile" jdbcType="VARCHAR"/>
+        <result property="userRole" column="userRole" jdbcType="VARCHAR"/>
+        <result property="createTime" column="createTime" jdbcType="TIMESTAMP"/>
+        <result property="updateTime" column="updateTime" jdbcType="TIMESTAMP"/>
+        <result property="isDelete" column="isDelete" jdbcType="TINYINT"/>
+        <result property="gender" column="gender" jdbcType="TINYINT"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id,unionId,openId,email,gender
+        userName,userAvatar,userProfile,
+        userRole,createTime,updateTime,isDelete
+    </sql>
+    <select id="getMyFriends" parameterType="java.util.Map" resultType="com.guanzhi.springbootinit.model.entity.User">
+        SELECT a.id,
+               a.userName,
+               a.userAvatar,
+               a.openId,
+               a.createTime,
+               IFNULL(b.nums, 0) nums,
+               c.maxContentTime,
+               d.content,
+               d.contentType
+        FROM USER a
+                 LEFT JOIN (SELECT m.sender sender,
+                                   count(1) nums
+                            FROM chat_message m
+                            WHERE m.receiver = #{userId}
+                              AND m.isRead = 0
+                            GROUP BY m.sender) b
+                           ON a.id = b.sender
+                 LEFT JOIN (SELECT case
+                                       when m.sender = #{userId}
+                                           then receiver
+                                       else sender
+                                       end         userId,
+                                   max(createTime) maxContentTime
+                            FROM chat_message m
+                            WHERE m.sender = #{userId}
+                               or m.receiver = #{userId}
+                            GROUP BY case
+                                         when m.sender = #{userId}
+                                             then receiver
+                                         else sender
+                                         end) c
+                           ON a.id = c.userId
+                 LEFT JOIN chat_message d
+                           ON d.createTime = c.maxContentTime
+                               and ((d.sender = c.userId and d.receiver = #{userId})
+                                   or (d.sender = #{userId} and d.receiver = c.userId))
+        WHERE (a.id != #{userId})
+        ORDER BY a.id = 6 DESC,
+                 c.maxContentTime DESC,
+                 d.content desc
+    </select>
+</mapper>
